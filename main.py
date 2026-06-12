@@ -87,8 +87,8 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
         # Combine into [x, y, z, r, g, b]
         combined = np.hstack((points, colors))
         
-        # shuffle to mix surface and volume points randomly
-        np.random.shuffle(combined)
+        # We no longer shuffle, so surface points (first 80%) and volume points (last 20%) remain split!
+        # np.random.shuffle(combined)
         return combined
         
     except Exception as e:
@@ -127,7 +127,7 @@ def main():
             points_list.append(volume_points)
             
         points = np.vstack(points_list).astype(np.float32)
-        np.random.shuffle(points)
+        # np.random.shuffle(points)
         
         out_file = args.output if args.output else "output.bin"
         print(f"Saving {len(points)} points to {out_file}...")
