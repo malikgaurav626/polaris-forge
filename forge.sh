@@ -28,9 +28,8 @@ fi
 echo -e "\n${GREEN}Please provide the following configurations (Press ENTER to use defaults):${NC}\n"
 
 # Prompt for inputs
-read -p "Input 3D Model Path (.glb, .obj) [Leave blank to generate a test sphere]: " input_path
-read -p "Output Binary Path [default: output.bin]: " output_path
-output_path=${output_path:-output.bin}
+read -p "Input 3D Model Path or Directory [Leave blank to generate a test sphere]: " input_path
+read -p "Output Binary Path or Directory [default: output.bin or output_bins]: " output_path
 
 read -p "Total number of points [default: 100000]: " num_points
 num_points=${num_points:-100000}

@@ -20,10 +20,10 @@ echo Please provide the following configurations (Press ENTER to use defaults):
 echo.
 
 set "input_path="
-set /p input_path="Input 3D Model Path (.glb, .obj) [Leave blank to generate a test sphere]: "
+set /p input_path="Input 3D Model Path or Directory [Leave blank to generate a test sphere]: "
 
-set "output_path=output.bin"
-set /p output_path="Output Binary Path [default: output.bin]: "
+set "output_path="
+set /p output_path="Output Binary Path or Directory [default: output.bin or output_bins]: "
 
 set "num_points=100000"
 set /p num_points="Total number of points [default: 100000]: "

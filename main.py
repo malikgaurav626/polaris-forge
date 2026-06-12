@@ -99,8 +99,8 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
 
 def main():
     parser = argparse.ArgumentParser(description="Convert 3D Model to Binary Point Cloud")
-    parser.add_argument("--input", type=str, help="Path to input .glb/.obj file", default="")
-    parser.add_argument("--output", type=str, help="Path to output .bin file", default="output.bin")
+    parser.add_argument("--input", type=str, help="Path to input .glb/.obj file or directory", default="")
+    parser.add_argument("--output", type=str, help="Path to output .bin file or directory", default="")
     parser.add_argument("--num_points", type=int, default=100000, help="Number of points to sample")
     parser.add_argument("--surface_ratio", type=float, default=0.8, help="Ratio of points on the surface vs volume (e.g. 0.8)")
     
@@ -130,25 +130,50 @@ def main():
             
         points = np.vstack(points_list).astype(np.float32)
         np.random.shuffle(points)
-    else:
-        if not os.path.exists(args.input):
-            print(f"Error: Input file {args.input} does not exist.")
+        
+        out_file = args.output if args.output else "output.bin"
+        print(f"Saving {len(points)} points to {out_file}...")
+        with open(out_file, 'wb') as f:
+            f.write(points.tobytes())
+        print(f"Successfully generated {out_file} (Size: {os.path.getsize(out_file) / 1024:.2f} KB)")
+        
+    elif os.path.isdir(args.input):
+        import glob
+        out_dir = args.output if args.output else os.path.join(args.input, "output_bins")
+        os.makedirs(out_dir, exist_ok=True)
+        
+        files = []
+        for ext in ('*.glb', '*.obj', '*.gltf', '*.GLB', '*.OBJ'):
+            files.extend(glob.glob(os.path.join(args.input, ext)))
+            
+        if not files:
+            print(f"No 3D models found in directory {args.input}")
             return
             
+        print(f"Found {len(files)} models in {args.input}. Batch processing...")
+        for f in files:
+            basename = os.path.splitext(os.path.basename(f))[0]
+            out_file = os.path.join(out_dir, f"{basename}.bin")
+            print(f"\n--- Processing {basename} ---")
+            points = sample_points_from_mesh(f, args.num_points, args.surface_ratio)
+            if points is not None:
+                with open(out_file, 'wb') as out_f:
+                    out_f.write(points.tobytes())
+                print(f"Successfully generated {out_file} (Size: {os.path.getsize(out_file) / 1024:.2f} KB)")
+                
+    elif os.path.isfile(args.input):
         points = sample_points_from_mesh(args.input, args.num_points, args.surface_ratio)
-        
-    if points is not None:
-        print(f"Saving {len(points)} points to {args.output}...")
-        # Write flat binary floats [x,y,z,r,g,b]
-        with open(args.output, 'wb') as f:
-            f.write(points.tobytes())
-            
-        file_size_kb = os.path.getsize(args.output) / 1024
-        print(f"Successfully generated {args.output} (Size: {file_size_kb:.2f} KB)")
-        
-        # Also print bounding box min/max for debugging
-        pts_only = points[:, :3]
-        print(f"Point cloud bounding box: Min {pts_only.min(axis=0)}, Max {pts_only.max(axis=0)}")
+        if points is not None:
+            out_file = args.output if args.output else "output.bin"
+            print(f"Saving {len(points)} points to {out_file}...")
+            with open(out_file, 'wb') as f:
+                f.write(points.tobytes())
+            file_size_kb = os.path.getsize(out_file) / 1024
+            print(f"Successfully generated {out_file} (Size: {file_size_kb:.2f} KB)")
+            pts_only = points[:, :3]
+            print(f"Point cloud bounding box: Min {pts_only.min(axis=0)}, Max {pts_only.max(axis=0)}")
+    else:
+        print(f"Error: Input path {args.input} does not exist.")
 
 if __name__ == "__main__":
     main()
