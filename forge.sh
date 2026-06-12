@@ -42,9 +42,9 @@ echo -e "${CYAN}Forging Particles...${NC}"
 echo -e "${MAGENTA}=======================================${NC}\n"
 
 if [ -z "$input_path" ]; then
-    python main.py --output "$output_path" --num_points "$num_points" --surface_ratio "$surface_ratio"
+    venv/bin/python main.py --output "$output_path" --num_points "$num_points" --surface_ratio "$surface_ratio"
 else
-    python main.py --input "$input_path" --output "$output_path" --num_points "$num_points" --surface_ratio "$surface_ratio"
+    venv/bin/python main.py --input "$input_path" --output "$output_path" --num_points "$num_points" --surface_ratio "$surface_ratio"
 fi
 
 if [ $? -eq 0 ]; then

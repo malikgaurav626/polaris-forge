@@ -38,9 +38,9 @@ echo =======================================
 echo.
 
 if "%input_path%"=="" (
-    python main.py --output "%output_path%" --num_points "%num_points%" --surface_ratio "%surface_ratio%"
+    venv\Scripts\python main.py --output "%output_path%" --num_points "%num_points%" --surface_ratio "%surface_ratio%"
 ) else (
-    python main.py --input "%input_path%" --output "%output_path%" --num_points "%num_points%" --surface_ratio "%surface_ratio%"
+    venv\Scripts\python main.py --input "%input_path%" --output "%output_path%" --num_points "%num_points%" --surface_ratio "%surface_ratio%"
 )
 
 if %ERRORLEVEL% EQU 0 (
