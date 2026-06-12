@@ -59,29 +59,27 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
             colors_list.append(get_face_colors(face_idx))
             
         if num_volume > 0:
-            print(f"Sampling {num_volume} points from the volume...")
-            volume_points_list = []
-            collected = 0
-            while collected < num_volume:
-                pts = trimesh.sample.volume_mesh(mesh, num_volume - collected + 100)
-                if len(pts) > 0:
-                    volume_points_list.append(pts)
-                    collected += len(pts)
-                else:
-                    print("Warning: Volume sampling yielded 0 points, adding points at centroid.")
-                    volume_points_list.append(np.array([mesh.centroid] * (num_volume - collected)))
-                    collected = num_volume
-            
-            volume_points = np.vstack(volume_points_list)[:num_volume]
-            points_list.append(volume_points)
-            
-            # Map volume points to nearest surface color
-            print("Mapping volume points to surface colors...")
-            _, _, face_id = mesh.nearest.on_surface(volume_points)
-            vol_colors = get_face_colors(face_id)
-            # Darken volume points to give depth illusion
-            vol_colors *= 0.5
-            colors_list.append(vol_colors)
+            print(f"Sampling {num_volume} points from the volume (Fast Method)...")
+            if num_surface > 0:
+                # Fast volume sampling: scale random surface points towards the centroid
+                # Using cube root of a uniform distribution ensures uniform volume density for sphere-like objects
+                random_indices = np.random.choice(len(surface_points), num_volume)
+                vol_pts = surface_points[random_indices].copy()
+                
+                scale_factors = np.cbrt(np.random.uniform(0.001, 0.99, (num_volume, 1)))
+                vol_pts = mesh.centroid + (vol_pts - mesh.centroid) * scale_factors
+                
+                points_list.append(vol_pts)
+                
+                # The volume points inherit the color of the surface point they were scaled from
+                print("Mapping volume points to surface colors...")
+                vol_colors = colors_list[0][random_indices].copy()
+                vol_colors *= 0.5 # Darken for depth
+                colors_list.append(vol_colors)
+            else:
+                # Fallback if no surface points
+                points_list.append(np.array([mesh.centroid] * num_volume))
+                colors_list.append(np.ones((num_volume, 3), dtype=np.float32) * 0.5)
             
         points = np.vstack(points_list).astype(np.float32)
         colors = np.vstack(colors_list).astype(np.float32)
@@ -140,6 +138,11 @@ def main():
     elif os.path.isdir(args.input):
         import glob
         out_dir = args.output if args.output else os.path.join(args.input, "output_bins")
+        
+        # If user provided the exact same directory for input and output, force a subfolder
+        if os.path.abspath(out_dir) == os.path.abspath(args.input):
+            out_dir = os.path.join(args.input, "output_bins")
+            
         os.makedirs(out_dir, exist_ok=True)
         
         files = []
@@ -151,10 +154,11 @@ def main():
             return
             
         print(f"Found {len(files)} models in {args.input}. Batch processing...")
-        for f in files:
+        total_files = len(files)
+        for i, f in enumerate(files):
             basename = os.path.splitext(os.path.basename(f))[0]
             out_file = os.path.join(out_dir, f"{basename}.bin")
-            print(f"\n--- Processing {basename} ---")
+            print(f"\n[{i+1}/{total_files}] --- Processing {basename} ---")
             points = sample_points_from_mesh(f, args.num_points, args.surface_ratio)
             if points is not None:
                 with open(out_file, 'wb') as out_f:
