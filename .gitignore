@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.bin
+*.glb
+*.obj
+*.DS_Store
