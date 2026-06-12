@@ -22,6 +22,11 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
             
         print(f"Mesh has {len(mesh.vertices)} vertices and {len(mesh.faces)} faces.")
         
+        # Convert texture to vertex/face colors if needed
+        if hasattr(mesh.visual, 'to_color'):
+            print("Converting textures to colors...")
+            mesh.visual = mesh.visual.to_color()
+            
         # Center the mesh
         mesh.apply_translation(-mesh.centroid)
         
@@ -34,10 +39,24 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
         num_volume = num_points - num_surface
         
         points_list = []
+        colors_list = []
+        
+        # Helper to safely get face colors
+        def get_face_colors(indices):
+            # face_colors shape (F, 4)
+            # return RGB [0, 1]
+            try:
+                rgba = mesh.visual.face_colors[indices]
+                return (rgba[:, :3] / 255.0).astype(np.float32)
+            except:
+                # Fallback to white if no colors
+                return np.ones((len(indices), 3), dtype=np.float32)
+
         if num_surface > 0:
             print(f"Sampling {num_surface} points from the surface...")
-            surface_points, _ = trimesh.sample.sample_surface(mesh, num_surface)
+            surface_points, face_idx = trimesh.sample.sample_surface(mesh, num_surface)
             points_list.append(surface_points)
+            colors_list.append(get_face_colors(face_idx))
             
         if num_volume > 0:
             print(f"Sampling {num_volume} points from the volume...")
@@ -49,7 +68,6 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
                     volume_points_list.append(pts)
                     collected += len(pts)
                 else:
-                    # Fallback if volume sampling fails to find inside points
                     print("Warning: Volume sampling yielded 0 points, adding points at centroid.")
                     volume_points_list.append(np.array([mesh.centroid] * (num_volume - collected)))
                     collected = num_volume
@@ -57,9 +75,23 @@ def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
             volume_points = np.vstack(volume_points_list)[:num_volume]
             points_list.append(volume_points)
             
+            # Map volume points to nearest surface color
+            print("Mapping volume points to surface colors...")
+            _, _, face_id = mesh.nearest.on_surface(volume_points)
+            vol_colors = get_face_colors(face_id)
+            # Darken volume points to give depth illusion
+            vol_colors *= 0.5
+            colors_list.append(vol_colors)
+            
         points = np.vstack(points_list).astype(np.float32)
-        np.random.shuffle(points)
-        return points
+        colors = np.vstack(colors_list).astype(np.float32)
+        
+        # Combine into [x, y, z, r, g, b]
+        combined = np.hstack((points, colors))
+        
+        # shuffle to mix surface and volume points randomly
+        np.random.shuffle(combined)
+        return combined
         
     except Exception as e:
         print(f"Error processing mesh: {e}")
@@ -107,7 +139,7 @@ def main():
         
     if points is not None:
         print(f"Saving {len(points)} points to {args.output}...")
-        # Write flat binary floats
+        # Write flat binary floats [x,y,z,r,g,b]
         with open(args.output, 'wb') as f:
             f.write(points.tobytes())
             
@@ -115,7 +147,8 @@ def main():
         print(f"Successfully generated {args.output} (Size: {file_size_kb:.2f} KB)")
         
         # Also print bounding box min/max for debugging
-        print(f"Point cloud bounding box: Min {points.min(axis=0)}, Max {points.max(axis=0)}")
+        pts_only = points[:, :3]
+        print(f"Point cloud bounding box: Min {pts_only.min(axis=0)}, Max {pts_only.max(axis=0)}")
 
 if __name__ == "__main__":
     main()
