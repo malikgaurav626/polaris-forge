@@ -99,8 +99,8 @@ def main():
     parser = argparse.ArgumentParser(description="Convert 3D Model to Binary Point Cloud")
     parser.add_argument("--input", type=str, help="Path to input .glb/.obj file or directory", default="")
     parser.add_argument("--output", type=str, help="Path to output .bin file or directory", default="")
-    parser.add_argument("--num_points", type=int, default=100000, help="Number of points to sample")
-    parser.add_argument("--surface_ratio", type=float, default=0.8, help="Ratio of points on the surface vs volume (e.g. 0.8)")
+    parser.add_argument("--num_points", type=int, default=250000, help="Number of points to sample")
+    parser.add_argument("--surface_ratio", type=float, default=1.0, help="Ratio of points on the surface vs volume (e.g. 0.8)")
     
     args = parser.parse_args()
     
