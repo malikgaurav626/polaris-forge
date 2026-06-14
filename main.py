@@ -2,6 +2,23 @@ import argparse
 import numpy as np
 import trimesh
 import os
+import builtins
+
+PINK = '\033[38;2;255;51;102m'
+TEAL = '\033[38;2;0;255;204m'
+DIM_TEAL = '\033[38;2;0;100;100m'
+NC = '\033[0m'
+
+_original_print = builtins.print
+def retro_print(*args, **kwargs):
+    text = " ".join(str(a) for a in args)
+    if "Error" in text or "FAILURE" in text:
+        _original_print(f"{PINK}» {text}{NC}", **kwargs)
+    elif "Successfully" in text or "Saving" in text or "Found" in text:
+        _original_print(f"{TEAL}» {text}{NC}", **kwargs)
+    else:
+        _original_print(f"{DIM_TEAL}  {text}{NC}", **kwargs)
+builtins.print = retro_print
 
 def sample_points_from_mesh(mesh_path, num_points=100000, surface_ratio=0.8):
     print(f"Loading mesh: {mesh_path}")
@@ -99,7 +116,7 @@ def main():
     parser = argparse.ArgumentParser(description="Convert 3D Model to Binary Point Cloud")
     parser.add_argument("--input", type=str, help="Path to input .glb/.obj file or directory", default="")
     parser.add_argument("--output", type=str, help="Path to output .bin file or directory", default="")
-    parser.add_argument("--num_points", type=int, default=250000, help="Number of points to sample")
+    parser.add_argument("--num_points", type=int, default=50000, help="Number of points to sample")
     parser.add_argument("--surface_ratio", type=float, default=1.0, help="Ratio of points on the surface vs volume (e.g. 0.8)")
     
     args = parser.parse_args()
